@@ -1,31 +1,71 @@
+#!/usr/bin/env bash
+# Extracts audit data quarter by quarter, from a fixed start date until today.
+# Uses only POSIX shell arithmetic and `date +` formats so it behaves the same
+# on macOS (BSD date) and Linux, under bash or zsh.
+
 if [ -z "$1" ]
 then
   echo "Need to provide a Jira ticket"
-  exit
+  exit 1
 fi
 
-echo "Extracting data from 2022/06/23 to $(date +'%Y/%m/%d') for ticket $1"
+ticket="$1"
 
-npm run cli retrieve-audit-data -- "$1q22022" --daterange "2022/06/23-2022/06/30"
-npm run cli retrieve-audit-data -- "$1q32022" --daterange "2022/07/01-2022/09/30"
-npm run cli retrieve-audit-data -- "$1q42022" --daterange "2022/10/01-2022/12/31"
+# Fixed point in time the extraction starts from (first quarter is partial)
+START_YEAR=2022
+START_MONTH=6
+START_DAY=23
 
-npm run cli retrieve-audit-data -- "$1q12023" --daterange "2023/01/01-2023/03/31"
-npm run cli retrieve-audit-data -- "$1q22023" --daterange "2023/04/01-2023/06/30"
-npm run cli retrieve-audit-data -- "$1q32023" --daterange "2023/07/01-2023/09/30"
-npm run cli retrieve-audit-data -- "$1q42023" --daterange "2023/10/01-2023/12/31"
+today_ymd="$(date +'%Y%m%d')"
+today_slash="$(date +'%Y/%m/%d')"
 
-npm run cli retrieve-audit-data -- "$1q12024" --daterange "2024/01/01-2024/03/31"
-npm run cli retrieve-audit-data -- "$1q22024" --daterange "2024/04/01-2024/06/30"
-npm run cli retrieve-audit-data -- "$1q32024" --daterange "2024/07/01-2024/09/30"
-npm run cli retrieve-audit-data -- "$1q42024" --daterange "2024/10/01-2024/12/31"
+echo "Extracting data from $(printf '%04d/%02d/%02d' "$START_YEAR" "$START_MONTH" "$START_DAY") to $today_slash for ticket $ticket"
 
-npm run cli retrieve-audit-data -- "$1q12025" --daterange "2025/01/01-2025/03/31"
-npm run cli retrieve-audit-data -- "$1q22025" --daterange "2025/04/01-2025/06/30"
-npm run cli retrieve-audit-data -- "$1q32025" --daterange "2025/07/01-2025/09/30"
-npm run cli retrieve-audit-data -- "$1q42025" --daterange "2025/10/01-2025/12/31"
+year=$START_YEAR
+month=$START_MONTH
+day=$START_DAY
+quarter=$(( (START_MONTH - 1) / 3 + 1 ))
 
-npm run cli retrieve-audit-data -- "$1q12026" --daterange "2026/01/01-2026/03/31"
-npm run cli retrieve-audit-data -- "$1q22026" --daterange "2026/04/01-2026/06/30"
-npm run cli retrieve-audit-data -- "$1q32026" --daterange "2026/07/01-2026/09/30"
-npm run cli retrieve-audit-data -- "$1q42026" --daterange "2026/10/01-$(date +'%Y/%m/%d')"
+while true
+do
+  # Last day of the current quarter (quarter ends never vary with leap years)
+  case "$quarter" in
+    1) end_month=3;  end_day=31 ;;
+    2) end_month=6;  end_day=30 ;;
+    3) end_month=9;  end_day=30 ;;
+    *) end_month=12; end_day=31 ;;
+  esac
+
+  start_slash="$(printf '%04d/%02d/%02d' "$year" "$month" "$day")"
+  end_ymd=$(( year * 10000 + end_month * 100 + end_day ))
+  last_batch=false
+
+  if [ "$end_ymd" -ge "$today_ymd" ]
+  then
+    # Current quarter is still in progress: stop at today
+    end_slash="$today_slash"
+    last_batch=true
+  else
+    end_slash="$(printf '%04d/%02d/%02d' "$year" "$end_month" "$end_day")"
+  fi
+
+# For testing
+#  echo "${ticket}q${quarter}${year}" --daterange "${start_slash}-${end_slash}"
+  npm run cli retrieve-audit-data -- "${ticket}q${quarter}${year}" --daterange "${start_slash}-${end_slash}" || exit 1
+
+  if [ "$last_batch" = true ]
+  then
+    break
+  fi
+
+  # Advance to the first day of the next quarter
+  if [ "$quarter" -eq 4 ]
+  then
+    quarter=1
+    year=$(( year + 1 ))
+  else
+    quarter=$(( quarter + 1 ))
+  fi
+  month=$(( (quarter - 1) * 3 + 1 ))
+  day=1
+done
