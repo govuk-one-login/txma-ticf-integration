@@ -30,6 +30,7 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ secrets.GH_ACTIONS_DEV_DEPLOY_ROLE_ARN }}
       - name: Delete feature branch stack
+        id: delete
         env:
           FEATURE_BRANCH_NAME: ${{ github.event.ref }}
         run: |
@@ -39,8 +40,46 @@ jobs:
             tr '[:upper:]' '[:lower:]' | \
             cut -c -32
           )
+          echo "STACK_NAME=${stack_name}" >> "$GITHUB_ENV"
+
+          # Capture the stack ID before deletion: a deleted stack can only be
+          # described by ID, not by name.
+          stack_id=$(aws cloudformation describe-stacks --stack-name "${stack_name}" \
+            --query 'Stacks[0].StackId' --output text 2>/dev/null || true)
+          echo "STACK_ID=${stack_id}" >> "$GITHUB_ENV"
 
           sam delete \
             --stack-name ${stack_name:0:32} \
             --region ${AWS_REGION} \
             --no-prompts
+      - name: Write job summary
+        if: always()
+        run: |
+          stack_name="${STACK_NAME:-unknown}"
+          status="NOT_FOUND"
+          link="n/a (stack not found)"
+
+          if [ -n "${STACK_ID:-}" ] && [ "${STACK_ID}" != "None" ]; then
+            status=$(aws cloudformation describe-stacks --stack-name "${STACK_ID}" \
+              --query 'Stacks[0].StackStatus' --output text 2>/dev/null || echo "NOT_FOUND")
+            encoded_id=$(jq -rn --arg v "${STACK_ID}" '$v|@uri')
+            link="[Open stack in AWS console](https://${AWS_REGION}.console.aws.amazon.com/cloudformation/home?region=${AWS_REGION}#/stacks/stackinfo?stackId=${encoded_id})"
+          fi
+
+          cat >> "$GITHUB_STEP_SUMMARY" << EOF
+          ## Job Status
+
+          **Overall**: ${{ job.status }}
+
+          | Step   | Status                         |
+          | ---    | ---                            |
+          | Delete | ${{ steps.delete.outcome }}    |
+
+          ## AWS
+
+          | Field                 | Value         |
+          | ---                   | ---           |
+          | Stack name            | ${stack_name} |
+          | CloudFormation status | ${status}     |
+          | Console               | ${link}       |
+          EOF
