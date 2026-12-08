@@ -41,18 +41,22 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ secrets.GH_ACTIONS_VALIDATE_ROLE_ARN }}
       - name: Run linting
+        id: lint
         if: always()
         run: npm run lint
       - name: Run tests
+        id: test
         if: always()
         run: npm run test
       - name: sam fix https://github.com/aws/aws-sam-cli/issues/4527
         # This seems to be a new bug on 3/1/23, so this temporary workaround can be removed once the SAM CLI is updated
         run: $(dirname $(readlink $(which sam)))/pip install --force-reinstall "cryptography==38.0.4"
       - name: Validate SAM template
+        id: sam-validate
         if: always()
         run: sam validate --lint
       - name: Run Checkov on SAM template
+        id: checkov
         if: always()
         uses: bridgecrewio/checkov-action@8e8cda997b70e26df83e7a0564476f89eb9ed757 # v12.3144.0
         with:
@@ -61,8 +65,10 @@ jobs:
           quiet: true
           skip_check: CKV_AWS_116
       - name: Build Lambda functions
+        id: build
         run: npm run build
       - name: Upload build artifact
+        id: upload-artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sam-build
@@ -72,6 +78,23 @@ jobs:
             samconfig.toml
             template.yaml
           retention-days: 7
+      - name: Write job summary
+        if: always()
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" << EOF
+          ## Job Status
+
+          **Overall**: ${{ job.status }}
+
+          | Step            | Status                                |
+          | ---             | ---                                   |
+          | Lint            | ${{ steps.lint.outcome }}             |
+          | Unit tests      | ${{ steps.test.outcome }}             |
+          | SAM validate    | ${{ steps.sam-validate.outcome }}     |
+          | Checkov         | ${{ steps.checkov.outcome }}          |
+          | Build           | ${{ steps.build.outcome }}            |
+          | Upload artifact | ${{ steps.upload-artifact.outcome }}  |
+          EOF
 
   deploy-feature:
     name: Deploy feature branch to dev account
@@ -99,6 +122,7 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ secrets.GH_ACTIONS_DEV_DEPLOY_ROLE_ARN }}
       - name: Deploy to feature stack in the dev account
+        id: deploy
         env:
           FEATURE_BRANCH_NAME: ${{ github.event.ref }}
         run: |
@@ -108,12 +132,52 @@ jobs:
             tr '[:upper:]' '[:lower:]' | \
             cut -c -32
           )
+          echo "STACK_NAME=${stack_name}" >> "$GITHUB_ENV"
 
           sam deploy \
             --config-env dev \
             --stack-name ${stack_name} \
             --no-fail-on-empty-changeset \
             --resolve-s3
+      - name: Write job summary
+        if: always()
+        run: |
+          stack_name="${STACK_NAME:-unknown}"
+          stack_id=""
+          status="NOT_FOUND"
+
+          if [ -n "${STACK_NAME:-}" ]; then
+            stack_id=$(aws cloudformation describe-stacks --stack-name "${stack_name}" \
+              --query 'Stacks[0].StackId' --output text 2>/dev/null || true)
+
+            status=$(aws cloudformation describe-stacks --stack-name "${stack_name}" \
+              --query 'Stacks[0].StackStatus' --output text 2>/dev/null || echo "NOT_FOUND")
+          fi
+
+          if [ -n "${stack_id}" ] && [ "${stack_id}" != "None" ]; then
+            encoded_id=$(jq -rn --arg v "${stack_id}" '$v|@uri')
+            link="[Open stack in AWS console](https://${AWS_REGION}.console.aws.amazon.com/cloudformation/home?region=${AWS_REGION}#/stacks/stackinfo?stackId=${encoded_id})"
+          else
+            link="n/a (stack not found)"
+          fi
+
+          cat >> "$GITHUB_STEP_SUMMARY" << EOF
+          ## Job Status
+
+          **Overall**: ${{ job.status }}
+
+          | Step   | Status                         |
+          | ---    | ---                            |
+          | Deploy | ${{ steps.deploy.outcome }}    |
+
+          ## AWS
+
+          | Field                 | Value         |
+          | ---                   | ---           |
+          | Stack name            | ${stack_name} |
+          | CloudFormation status | ${status}     |
+          | Console               | ${link}       |
+          EOF
 
   integration-tests:
     name: Run integration tests
@@ -157,8 +221,21 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: ${{ secrets.GH_ACTIONS_ROLE_ARN }}
       - name: Package SAM app and upload to S3
+        id: package
         uses: govuk-one-login/devplatform-upload-action@86306cee24f5578f26626dbc67bfd08910101ff6 # vskip-canary
         with:
           artifact-bucket-name: ${{ secrets.ARTIFACT_BUCKET_NAME }}
           signing-profile-name: ${{ secrets.SIGNING_PROFILE_NAME }}
           working-directory: '.'
+      - name: Write job summary
+        if: always()
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" << EOF
+          ## Job Status
+
+          **Overall**: ${{ job.status }}
+
+          | Step    | Status                         |
+          | ---     | ---                            |
+          | Package | ${{ steps.package.outcome }}   |
+          EOF
