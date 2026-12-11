@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import { findTransferBatchJobIds } from '../sharedServices/aws/s3Control/findTransferBatchJobIds'
 import { initiateCopyAndDecryptAction } from './manualAuditDataRequestInitiateCopyAndDecryptAction'
 import * as sendManualAuditDataRequestPayloadToInitiateQueueImportHelper from './sendManualAuditDataRequestPayloadToInitiateQueue'
 import { sendManualAuditDataRequestPayloadToInitiateQueue } from './sendManualAuditDataRequestPayloadToInitiateQueue'
@@ -115,6 +116,10 @@ const testCaseDateAndDateRange = [
   }
 ]
 
+vi.mock('../sharedServices/aws/s3Control/findTransferBatchJobIds', () => ({
+  findTransferBatchJobIds: vi.fn().mockResolvedValue([])
+}))
+
 vi.mock('./sendManualAuditDataRequestPayloadToInitiateQueue', () => ({
   sendManualAuditDataRequestPayloadToInitiateQueue: vi.fn()
 }))
@@ -123,6 +128,7 @@ describe('testing CLI action: initiateCopyAndDecryptAction', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.clearAllMocks()
+    vi.mocked(findTransferBatchJobIds).mockResolvedValue([])
 
     vi.spyOn(
       sendManualAuditDataRequestPayloadToInitiateQueueImportHelper,
