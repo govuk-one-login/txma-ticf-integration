@@ -67,7 +67,7 @@
     "esbuild": "0.28.2",
     "husky": "9.1.7",
     "lint-staged": "17.6.1",
-    "node-html-parser": "9.0.7",
+    "node-html-parser": "9.0.20",
     "tsx": "^4.23.15",
     "typescript": "7.0.2",
     "vitest": "^5.0.5",
