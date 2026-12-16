@@ -1,11 +1,7 @@
-import https from 'node:https'
-import {
-  base64Encode,
-  makeHttpsRequest
-} from '../../../common/sharedServices/http/httpsRequestUtils'
 import { tryParseJSON } from '../../../common/utils/helpers'
 import { logger } from '../logger'
 import { retrieveZendeskApiSecrets } from '../secrets/retrieveZendeskApiSecrets'
+import { makeZendeskApiRequest } from './zendeskApiRequest'
 
 export const updateZendeskTicket = async (
   eventBody: string | null,
@@ -48,14 +44,10 @@ export const updateZendeskTicketById = async (
   }
 
   const secrets = await retrieveZendeskApiSecrets()
-  const options: https.RequestOptions = {
+  const options = {
     method: 'PUT',
-    hostname: secrets.zendeskHostName,
     path: `/api/v2/tickets/${zendeskTicketId}`,
     headers: {
-      Authorization: base64Encode(
-        `${secrets.zendeskApiUserEmail}/token:${secrets.zendeskApiKey}`
-      ),
       'Content-Type': 'application/json'
     }
   }
@@ -69,7 +61,7 @@ export const updateZendeskTicketById = async (
     }
   }
   try {
-    await makeHttpsRequest(options, postData)
+    await makeZendeskApiRequest(secrets, options, postData)
     logger.info('Updated Zendesk ticket', { ticketStatus })
   } catch (error) {
     logger.error('Zendesk ticket update failed', {

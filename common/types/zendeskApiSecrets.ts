@@ -3,5 +3,7 @@ export interface ZendeskApiSecrets {
   zendeskApiUserId: string
   zendeskApiUserEmail: string
   zendeskHostName: string
+  zendeskOAuthClientId: string
+  zendeskOAuthClientSecret: string
   zendeskWebhookSecretKey: string
 }

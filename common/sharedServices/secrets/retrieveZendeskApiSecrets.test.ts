@@ -18,6 +18,8 @@ const TEST_ZENDESK_API_KEY = 'myZendeskApiKey'
 const TEST_ZENDESK_API_USER_ID = 'myZendeskApiUserId'
 const TEST_ZENDESK_API_USER_EMAIL = 'myZendeskApiUserEmail'
 const TEST_ZENDESK_HOSTNAME = 'example-host.zendesk.com'
+const TEST_ZENDESK_OAUTH_CLIENT_ID = 'my_zendesk_oauth_client'
+const TEST_ZENDESK_OAUTH_CLIENT_SECRET = 'myZendeskOAuthClientSecret'
 const TEST_ZENDESK_WEBHOOK_SECRET_KEY = 'testSecretKey123'
 
 describe('retrieveZendeskApiSecrets', () => {
@@ -29,6 +31,8 @@ describe('retrieveZendeskApiSecrets', () => {
     ZENDESK_API_USER_ID: TEST_ZENDESK_API_USER_ID,
     ZENDESK_API_USER_EMAIL: TEST_ZENDESK_API_USER_EMAIL,
     ZENDESK_HOSTNAME: TEST_ZENDESK_HOSTNAME,
+    ZENDESK_OAUTH_CLIENT_ID: TEST_ZENDESK_OAUTH_CLIENT_ID,
+    ZENDESK_OAUTH_CLIENT_SECRET: TEST_ZENDESK_OAUTH_CLIENT_SECRET,
     ZENDESK_WEBHOOK_SECRET_KEY: TEST_ZENDESK_WEBHOOK_SECRET_KEY
   }
 
@@ -44,6 +48,10 @@ describe('retrieveZendeskApiSecrets', () => {
     expect(secrets.zendeskApiUserEmail).toEqual(TEST_ZENDESK_API_USER_EMAIL)
     expect(secrets.zendeskApiUserId).toEqual(TEST_ZENDESK_API_USER_ID)
     expect(secrets.zendeskHostName).toEqual(TEST_ZENDESK_HOSTNAME)
+    expect(secrets.zendeskOAuthClientId).toEqual(TEST_ZENDESK_OAUTH_CLIENT_ID)
+    expect(secrets.zendeskOAuthClientSecret).toEqual(
+      TEST_ZENDESK_OAUTH_CLIENT_SECRET
+    )
     expect(secrets.zendeskWebhookSecretKey).toEqual(
       TEST_ZENDESK_WEBHOOK_SECRET_KEY
     )
@@ -55,6 +63,8 @@ describe('retrieveZendeskApiSecrets', () => {
     'ZENDESK_API_USER_ID',
     'ZENDESK_API_USER_EMAIL',
     'ZENDESK_HOSTNAME',
+    'ZENDESK_OAUTH_CLIENT_ID',
+    'ZENDESK_OAUTH_CLIENT_SECRET',
     'ZENDESK_WEBHOOK_SECRET_KEY'
   ]
 

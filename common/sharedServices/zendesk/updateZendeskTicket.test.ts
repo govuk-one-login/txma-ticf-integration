@@ -4,7 +4,7 @@
 import { vi } from 'vitest'
 import {
   ALL_ZENDESK_SECRETS,
-  ENCODED_AUTH_VALUE,
+  TEST_ZENDESK_ACCESS_TOKEN,
   ZENDESK_TICKET_ID
 } from '../../../common/utils/tests/testConstants'
 import { exampleEventBody } from '../../utils/tests/events/exampleEventBody'
@@ -23,15 +23,21 @@ vi.mock('../secrets/retrieveZendeskApiSecrets', () => ({
   retrieveZendeskApiSecrets: vi.fn()
 }))
 
-vi.mock('../http/httpsRequestUtils', () => ({
-  base64Encode: vi.fn(),
+vi.mock('../http/httpsRequestUtils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../http/httpsRequestUtils')>()),
   makeHttpsRequest: vi.fn()
+}))
+
+vi.mock('./zendeskAccessToken', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./zendeskAccessToken')>()),
+  getZendeskAccessToken: vi.fn(),
+  clearZendeskAccessTokenCache: vi.fn()
 }))
 
 describe('updating a zendesk ticket', () => {
   beforeEach(() => {
     givenAllSecretsAvailable()
-    mockHttpsRequestUtils.givenAuthTokenGenerated()
+    mockHttpsRequestUtils.givenAccessTokenAvailable()
     vi.spyOn(logger, 'info')
     vi.spyOn(logger, 'error')
   })
@@ -64,10 +70,6 @@ describe('updating a zendesk ticket', () => {
   })
 
   const expectSuccessfulApiCallToBeMade = () => {
-    expect(mockHttpsRequestUtils.mockBase64Encode.mock.calls.length).toBe(1)
-    expect(mockHttpsRequestUtils.mockBase64Encode).toHaveBeenCalledWith(
-      `${ALL_ZENDESK_SECRETS.zendeskApiUserEmail}/token:${ALL_ZENDESK_SECRETS.zendeskApiKey}`
-    )
     expect(mockHttpsRequestUtils.mockMakeHttpsRequest.mock.calls.length).toBe(1)
     expect(mockHttpsRequestUtils.mockMakeHttpsRequest).toHaveBeenCalledWith(
       {
@@ -75,8 +77,8 @@ describe('updating a zendesk ticket', () => {
         hostname: 'example-host.zendesk.com',
         path: `/api/v2/tickets/${ZENDESK_TICKET_ID}`,
         headers: {
-          Authorization: ENCODED_AUTH_VALUE,
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${TEST_ZENDESK_ACCESS_TOKEN}`
         }
       },
       {

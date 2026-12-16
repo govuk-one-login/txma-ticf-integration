@@ -1,26 +1,14 @@
-import https from 'node:https'
-import {
-  base64Encode,
-  makeHttpsRequest
-} from '../../../common/sharedServices/http/httpsRequestUtils'
 import { isZendeskUserResult, ZendeskUser } from '../../types/zendeskUserResult'
 import { logger } from '../logger'
 import { retrieveZendeskApiSecrets } from '../secrets/retrieveZendeskApiSecrets'
+import { makeZendeskApiRequest } from './zendeskApiRequest'
 
 export const getZendeskUser = async (userId: number): Promise<ZendeskUser> => {
   const secrets = await retrieveZendeskApiSecrets()
-  const options: https.RequestOptions = {
+  const data = await makeZendeskApiRequest(secrets, {
     method: 'GET',
-    hostname: secrets.zendeskHostName,
-    path: `/api/v2/users/${userId}.json`,
-    headers: {
-      Authorization: base64Encode(
-        `${secrets.zendeskApiUserEmail}/token:${secrets.zendeskApiKey}`
-      )
-    }
-  }
-
-  const data = await makeHttpsRequest(options)
+    path: `/api/v2/users/${userId}.json`
+  })
 
   if (!isZendeskUserResult(data)) {
     throw new Error('The returned data was not a Zendesk user')

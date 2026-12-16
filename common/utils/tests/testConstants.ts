@@ -7,9 +7,11 @@ export const ALL_ZENDESK_SECRETS: ZendeskApiSecrets = {
   zendeskApiUserId: 'myZendeskApiUserId',
   zendeskApiUserEmail: 'my_zendesk@example.com',
   zendeskHostName: 'example-host.zendesk.com',
+  zendeskOAuthClientId: 'my_zendesk_oauth_client',
+  zendeskOAuthClientSecret: 'myZendeskOAuthClientSecret',
   zendeskWebhookSecretKey: 'testSecretKey123'
 }
-export const ENCODED_AUTH_VALUE = 'EncodedAuthValue'
+export const TEST_ZENDESK_ACCESS_TOKEN = 'myZendeskAccessToken'
 export const MOCK_INITIATE_DATA_REQUEST_QUEUE_URL =
   'https://initiate_data_request_queue_'
 export const MOCK_INITIATE_ATHENA_QUERY_QUEUE_URL =

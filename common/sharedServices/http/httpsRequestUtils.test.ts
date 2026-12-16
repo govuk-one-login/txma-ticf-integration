@@ -3,6 +3,7 @@ import { EventEmitter } from 'events'
 import { type MockedFunction, vi } from 'vitest'
 import {
   base64Encode,
+  HttpsRequestError,
   makeHttpsRequest
 } from '../../../common/sharedServices/http/httpsRequestUtils'
 
@@ -114,12 +115,22 @@ describe('#makeHttpsRequest', () => {
     )
   })
 
+  const endResponseWith = (body: string) => {
+    process.nextTick(() => {
+      mockResponse.emit('data', body)
+      mockResponse.emit('end')
+    })
+  }
+
   it('should reject when response statusCode is < 200', async () => {
     // Unit Test
     const options = { host: 'example.com', path: '/test' }
     mockResponse.statusCode = 199
 
-    await expect(makeHttpsRequest(options)).rejects.toThrow(
+    const requestPromise = makeHttpsRequest(options)
+    endResponseWith('')
+
+    await expect(requestPromise).rejects.toThrow(
       "Error making HTTPS request, response statusCode: '199', host:'example.com', path:'/test'"
     )
   })
@@ -129,9 +140,42 @@ describe('#makeHttpsRequest', () => {
     const options = { host: 'example.com', path: '/test' }
     mockResponse.statusCode = 404
 
-    await expect(makeHttpsRequest(options)).rejects.toThrow(
+    const requestPromise = makeHttpsRequest(options)
+    endResponseWith('')
+
+    await expect(requestPromise).rejects.toThrow(
       "Error making HTTPS request, response statusCode: '404', host:'example.com', path:'/test'"
     )
+  })
+
+  it('should reject with an HttpsRequestError carrying the status code and parsed body', async () => {
+    // Unit Test
+    const options = { hostname: 'example.com', path: '/test' }
+    const errorBody = { error: 'invalid_token' }
+    mockResponse.statusCode = 401
+
+    const requestPromise = makeHttpsRequest(options)
+    endResponseWith(JSON.stringify(errorBody))
+
+    const error = await requestPromise.catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(HttpsRequestError)
+    expect((error as HttpsRequestError).statusCode).toBe(401)
+    expect((error as HttpsRequestError).responseBody).toEqual(errorBody)
+  })
+
+  it('should include the hostname in the error message when hostname is used', async () => {
+    // Unit Test
+    const options = { hostname: 'example.com', path: '/test' }
+    mockResponse.statusCode = 500
+
+    const requestPromise = makeHttpsRequest(options)
+    endResponseWith('not json')
+
+    const error = await requestPromise.catch((e: unknown) => e)
+    expect((error as Error).message).toBe(
+      "Error making HTTPS request, response statusCode: '500', host:'example.com', path:'/test'"
+    )
+    expect((error as HttpsRequestError).responseBody).toBe('not json')
   })
 
   it('should reject when JSON parsing fails', async () => {
