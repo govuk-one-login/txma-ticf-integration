@@ -1,8 +1,5 @@
 import { vi } from 'vitest'
-import {
-  ALL_ZENDESK_SECRETS,
-  ENCODED_AUTH_VALUE
-} from '../../../common/utils/tests/testConstants'
+import { TEST_ZENDESK_ACCESS_TOKEN } from '../../../common/utils/tests/testConstants'
 import * as mockHttpsRequestUtils from '../../utils/tests/mocks/httpsRequestUtils'
 import { givenAllSecretsAvailable } from '../../utils/tests/mocks/retrieveSecretKeys'
 import { logger } from '../logger'
@@ -12,9 +9,15 @@ vi.mock('../secrets/retrieveZendeskApiSecrets', () => ({
   retrieveZendeskApiSecrets: vi.fn()
 }))
 
-vi.mock('../http/httpsRequestUtils', () => ({
-  base64Encode: vi.fn(),
+vi.mock('../http/httpsRequestUtils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../http/httpsRequestUtils')>()),
   makeHttpsRequest: vi.fn()
+}))
+
+vi.mock('./zendeskAccessToken', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./zendeskAccessToken')>()),
+  getZendeskAccessToken: vi.fn(),
+  clearZendeskAccessTokenCache: vi.fn()
 }))
 
 const successResponse = {
@@ -28,7 +31,7 @@ const userId = 123
 describe('get zendesk ticket information', () => {
   beforeEach(() => {
     givenAllSecretsAvailable()
-    mockHttpsRequestUtils.givenAuthTokenGenerated()
+    mockHttpsRequestUtils.givenAccessTokenAvailable()
     vi.spyOn(logger, 'info')
   })
 
@@ -75,17 +78,16 @@ describe('get zendesk ticket information', () => {
 })
 
 const expectSuccessfulApiCallToBeMade = () => {
-  expect(mockHttpsRequestUtils.mockBase64Encode.mock.calls.length).toBe(1)
-  expect(mockHttpsRequestUtils.mockBase64Encode).toHaveBeenCalledWith(
-    `${ALL_ZENDESK_SECRETS.zendeskApiUserEmail}/token:${ALL_ZENDESK_SECRETS.zendeskApiKey}`
-  )
   expect(mockHttpsRequestUtils.mockMakeHttpsRequest.mock.calls.length).toBe(1)
-  expect(mockHttpsRequestUtils.mockMakeHttpsRequest).toHaveBeenCalledWith({
-    method: 'GET',
-    hostname: 'example-host.zendesk.com',
-    path: `/api/v2/users/${userId}.json`,
-    headers: {
-      Authorization: ENCODED_AUTH_VALUE
-    }
-  })
+  expect(mockHttpsRequestUtils.mockMakeHttpsRequest).toHaveBeenCalledWith(
+    {
+      method: 'GET',
+      hostname: 'example-host.zendesk.com',
+      path: `/api/v2/users/${userId}.json`,
+      headers: {
+        Authorization: `Bearer ${TEST_ZENDESK_ACCESS_TOKEN}`
+      }
+    },
+    undefined
+  )
 }

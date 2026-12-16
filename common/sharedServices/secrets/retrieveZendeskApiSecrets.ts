@@ -12,6 +12,8 @@ export const retrieveZendeskApiSecrets =
       'ZENDESK_API_USER_ID',
       'ZENDESK_API_USER_EMAIL',
       'ZENDESK_HOSTNAME',
+      'ZENDESK_OAUTH_CLIENT_ID',
+      'ZENDESK_OAUTH_CLIENT_SECRET',
       'ZENDESK_WEBHOOK_SECRET_KEY'
     ])
     return {
@@ -19,6 +21,8 @@ export const retrieveZendeskApiSecrets =
       zendeskApiUserId: secrets['ZENDESK_API_USER_ID'],
       zendeskApiUserEmail: secrets['ZENDESK_API_USER_EMAIL'],
       zendeskHostName: secrets['ZENDESK_HOSTNAME'],
+      zendeskOAuthClientId: secrets['ZENDESK_OAUTH_CLIENT_ID'],
+      zendeskOAuthClientSecret: secrets['ZENDESK_OAUTH_CLIENT_SECRET'],
       zendeskWebhookSecretKey: secrets['ZENDESK_WEBHOOK_SECRET_KEY']
     }
   }
