@@ -2,23 +2,11 @@ import https from 'node:https'
 import { EventEmitter } from 'events'
 import { type MockedFunction, vi } from 'vitest'
 import {
-  base64Encode,
   HttpsRequestError,
   makeHttpsRequest
 } from '../../../common/sharedServices/http/httpsRequestUtils'
 
 vi.mock('node:https')
-
-describe('#base64Encode', () => {
-  it('returns the correctly encoded value along with the "Basic " prefix', () => {
-    // Unit Test
-    const value = 'test.user@example.email.com/token:aBcDe12345F6g7H8i9'
-    const encodedValue =
-      'Basic ' +
-      'dGVzdC51c2VyQGV4YW1wbGUuZW1haWwuY29tL3Rva2VuOmFCY0RlMTIzNDVGNmc3SDhpOQ=='
-    expect(base64Encode(value)).toEqual(encodedValue)
-  })
-})
 
 describe('#makeHttpsRequest', () => {
   let mockRequest: {

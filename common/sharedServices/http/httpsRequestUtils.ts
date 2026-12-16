@@ -86,7 +86,3 @@ export const makeHttpsRequest = async (
     req.end()
   })
 }
-
-export const base64Encode = (input: string): string => {
-  return 'Basic ' + Buffer.from(input).toString('base64')
-}

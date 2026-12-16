@@ -53,8 +53,7 @@ export const getZendeskAccessToken = async (
 ): Promise<string> => {
   const cacheKey = cacheKeyFor(config)
   if (
-    cachedToken &&
-    cachedToken.cacheKey === cacheKey &&
+    cachedToken?.cacheKey === cacheKey &&
     Date.now() < cachedToken.expiresAtMs - TOKEN_EXPIRY_BUFFER_MS
   ) {
     return cachedToken.accessToken
